@@ -2,6 +2,7 @@
 
 namespace Lengow\Connector\tests;
 
+use Lengow\Connector\Components\LengowMarketplace;
 use Lengow\Connector\Exception\LengowException;
 use Lengow\Connector\Service\LengowConfiguration;
 use Lengow\Connector\Service\LengowImportOrder;
@@ -122,7 +123,7 @@ class LengowImportOrderTest extends TestCase
         $order = $this->createVatOrder(
             $configuration,
             ['is_business' => true],
-            (object) ['total_tax' => '10.62']
+            [$this->createLine('10.62')]
         );
 
         self::assertSame($cart, $this->invokeSetOrderVatMode($order, $cart));
@@ -144,7 +145,7 @@ class LengowImportOrderTest extends TestCase
         $order = $this->createVatOrder(
             $configuration,
             ['is_business' => true],
-            (object) ['total_tax' => '0.00']
+            [$this->createLine('0.00')]
         );
 
         self::assertSame($cart, $this->invokeSetOrderVatMode($order, $cart));
@@ -159,7 +160,51 @@ class LengowImportOrderTest extends TestCase
         $order = $this->createVatOrder(
             $configuration,
             [],
-            (object) ['total_tax' => '0.00']
+            [$this->createLine('0.00')]
+        );
+
+        self::assertSame($cart, $this->invokeSetOrderVatMode($order, $cart));
+    }
+
+    public function testB2bOrderWithoutTaxDataKeepsOptionBehavior(): void
+    {
+        $configuration = $this->createMock(LengowConfiguration::class);
+        $configuration->expects(self::once())
+            ->method('get')
+            ->with(LengowConfiguration::B2B_WITHOUT_TAX_ENABLED)
+            ->willReturn(true);
+        $cart = $this->createMock(Cart::class);
+        $cart->expects(self::once())
+            ->method('setPrice')
+            ->with(self::callback(
+                static fn (CartPrice $price): bool => $price->getTaxStatus() === CartPrice::TAX_STATE_FREE
+            ));
+        $order = $this->createVatOrder(
+            $configuration,
+            ['is_business' => true],
+            [$this->createLine(null)]
+        );
+
+        self::assertSame($cart, $this->invokeSetOrderVatMode($order, $cart));
+    }
+
+    public function testB2bOrderIgnoresTaxOfCanceledLines(): void
+    {
+        $configuration = $this->createMock(LengowConfiguration::class);
+        $configuration->expects(self::once())
+            ->method('get')
+            ->with(LengowConfiguration::B2B_WITHOUT_TAX_ENABLED)
+            ->willReturn(true);
+        $cart = $this->createMock(Cart::class);
+        $cart->expects(self::once())
+            ->method('setPrice')
+            ->with(self::callback(
+                static fn (CartPrice $price): bool => $price->getTaxStatus() === CartPrice::TAX_STATE_FREE
+            ));
+        $order = $this->createVatOrder(
+            $configuration,
+            ['is_business' => true],
+            [$this->createLine('0.00'), $this->createLine('5.00', 'Canceled')]
         );
 
         self::assertSame($cart, $this->invokeSetOrderVatMode($order, $cart));
@@ -266,17 +311,35 @@ class LengowImportOrderTest extends TestCase
     private function createVatOrder(
         LengowConfiguration $configuration,
         array $orderTypes,
-        object $orderData
+        array $cartLines
     ): LengowImportOrder {
         $reflection = new ReflectionClass(LengowImportOrder::class);
         /** @var LengowImportOrder $order */
         $order = $reflection->newInstanceWithoutConstructor();
+        $marketplace = $this->createMock(LengowMarketplace::class);
+        $marketplace->method('getStateLengow')->willReturnCallback(
+            static fn (string $state): string => $state === 'Canceled'
+                ? LengowOrder::STATE_CANCELED
+                : LengowOrder::STATE_SHIPPED
+        );
 
         $this->setProperty($reflection, $order, 'lengowConfiguration', $configuration);
+        $this->setProperty($reflection, $order, 'lengowMarketplace', $marketplace);
         $this->setProperty($reflection, $order, 'orderTypes', $orderTypes);
-        $this->setProperty($reflection, $order, 'orderData', $orderData);
+        $this->setProperty($reflection, $order, 'orderData', (object) ['processing_fee' => 0, 'shipping' => 0]);
+        $this->setProperty($reflection, $order, 'packageData', (object) ['cart' => $cartLines]);
+        $this->setProperty($reflection, $order, 'firstPackage', true);
+
+        $method = new ReflectionMethod(LengowImportOrder::class, 'loadOrderAmount');
+        $method->setAccessible(true);
+        $method->invoke($order);
 
         return $order;
+    }
+
+    private function createLine(?string $tax, string $status = 'Shipped'): object
+    {
+        return (object) ['marketplace_status' => $status, 'quantity' => 1, 'amount' => 50.0, 'tax' => $tax];
     }
 
     private function invokeSetOrderVatMode(LengowImportOrder $order, Cart $cart): Cart
