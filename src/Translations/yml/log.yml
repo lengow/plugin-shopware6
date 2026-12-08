@@ -68,6 +68,7 @@ en:
         rewrite_processing_fee: "rewrite amount without processing fee"
         rewrite_shipping_cost: "rewrite amount without shipping cost"
         order_shipped_by_marketplace: "order shipped by %{marketplace_name}"
+        b2b_order_keeps_vat: "B2B order imported with VAT: the marketplace sends tax (%{tax})"
         product_state_canceled: "product %{product_id} could not be added - status: %{product_state}"
         unmapped_cart_line: "marketplace price override skipped for unmapped %{line_item_type} cart line %{product_id}"
         product_advanced_search: "product not found with field %{attribute_name} (%{attribute_value}). Using advanced search"

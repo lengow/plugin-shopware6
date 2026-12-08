@@ -112,6 +112,39 @@ class LengowImportOrderTest extends TestCase
         self::assertFalse($this->isSetTaxFree($order));
     }
 
+    public function testB2bOrderSumsTaxOfSeveralLines(): void
+    {
+        $order = $this->createVatOrder(
+            true,
+            ['is_business' => true],
+            [$this->createLine('0.00'), $this->createLine('3.50'), $this->createLine(null)]
+        );
+
+        self::assertFalse($this->isSetTaxFree($order));
+    }
+
+    public function testB2bOrderWithNumericTaxKeepsVat(): void
+    {
+        $order = $this->createVatOrder(true, ['is_business' => true], [$this->createLine(10.62)]);
+
+        self::assertFalse($this->isSetTaxFree($order));
+    }
+
+    public function testB2bOrderKeepingVatIsLogged(): void
+    {
+        $lengowLog = $this->createMock(LengowLog::class);
+        $lengowLog->expects(self::once())
+            ->method('encodeMessage')
+            ->with('log.import.b2b_order_keeps_vat', ['tax' => 10.62])
+            ->willReturn('b2b order keeps vat');
+        $lengowLog->expects(self::once())
+            ->method('write')
+            ->with(LengowLog::CODE_IMPORT, 'b2b order keeps vat', false, 'marketplace-sku');
+        $order = $this->createVatOrder(true, ['is_business' => true], [$this->createLine('10.62')], $lengowLog);
+
+        self::assertFalse($this->isSetTaxFree($order));
+    }
+
     public function testB2bOrderWithZeroTaxIsTaxFree(): void
     {
         $order = $this->createVatOrder(true, ['is_business' => true], [$this->createLine('0.00')]);
@@ -175,11 +208,14 @@ class LengowImportOrderTest extends TestCase
         return $method->invoke($order, $orderData, $products, $salesChannelContext);
     }
 
-    private function createVatOrder(bool $optionEnabled, array $orderTypes, array $cartLines): LengowImportOrder
-    {
+    private function createVatOrder(
+        bool $optionEnabled,
+        array $orderTypes,
+        array $cartLines,
+        ?LengowLog $lengowLog = null
+    ): LengowImportOrder {
         $reflection = new ReflectionClass(LengowImportOrder::class);
-        /** @var LengowImportOrder $order */
-        $order = $reflection->newInstanceWithoutConstructor();
+        $order = $this->createImportOrder($lengowLog ?? $this->createMock(LengowLog::class));
         $configuration = $this->createMock(LengowConfiguration::class);
         $configuration->method('get')
             ->with(LengowConfiguration::B2B_WITHOUT_TAX_ENABLED)
@@ -205,7 +241,7 @@ class LengowImportOrderTest extends TestCase
         return $order;
     }
 
-    private function createLine(?string $tax, string $status = 'Shipped'): object
+    private function createLine(string|float|null $tax, string $status = 'Shipped'): object
     {
         return (object) ['marketplace_status' => $status, 'quantity' => 1, 'amount' => 50.0, 'tax' => $tax];
     }

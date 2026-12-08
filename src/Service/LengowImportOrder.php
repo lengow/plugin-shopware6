@@ -1531,12 +1531,24 @@ class LengowImportOrder
      */
     private function setOrderVatMode(Cart $cart): Cart
     {
-        // if b2b import is activated and order is b2b type without marketplace tax : set order as vat free
-        if (isset($this->orderTypes[LengowOrder::TYPE_BUSINESS])
-            && $this->orderTypes[LengowOrder::TYPE_BUSINESS]
-            && $this->lengowConfiguration->get(LengowConfiguration::B2B_WITHOUT_TAX_ENABLED)
-            && !$this->hasSourceTax()
+        if (!isset($this->orderTypes[LengowOrder::TYPE_BUSINESS])
+            || !$this->orderTypes[LengowOrder::TYPE_BUSINESS]
+            || !$this->lengowConfiguration->get(LengowConfiguration::B2B_WITHOUT_TAX_ENABLED)
         ) {
+            return $cart;
+        }
+        // b2b order with marketplace tax: keep the vat and tell support why
+        if ($this->hasSourceTax()) {
+            $this->lengowLog->write(
+                LengowLog::CODE_IMPORT,
+                $this->lengowLog->encodeMessage('log.import.b2b_order_keeps_vat', [
+                    'tax' => $this->sourceTax,
+                ]),
+                $this->logOutput,
+                $this->marketplaceSku
+            );
+        } else {
+            // b2b order without marketplace tax: set order as vat free
             $cart->setPrice(
                 new CartPrice(
                     0,
