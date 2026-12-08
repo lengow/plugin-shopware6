@@ -349,7 +349,7 @@ fr:
             description: "Toutes les commandes importées dans Shopware seront automatiquement converties dans la devise choisie dans Lengow"
           import_btob:
             label: "Importer les commandes B2B sans taxes, sauf si la marketplace en transmet"
-            description: "Les commandes B2B sont importées sans taxes. Si la marketplace transmet des taxes pour la commande (ex. Amazon DE), elles sont conservées."
+            description: "Activer cette option pour importer les commandes B2B sans taxes"
           anonymize_email:
             label: "Activer l'anonymisation des e-mails"
             description: "Anonymiser les adresses e-mail des clients, exemple: 123456789-amazon_fr"

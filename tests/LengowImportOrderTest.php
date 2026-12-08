@@ -145,6 +145,17 @@ class LengowImportOrderTest extends TestCase
         self::assertFalse($this->isSetTaxFree($order));
     }
 
+    public function testB2bOrderWithTaxSummingToZeroIsTaxFree(): void
+    {
+        $order = $this->createVatOrder(
+            true,
+            ['is_business' => true],
+            [$this->createLine('0.10'), $this->createLine('0.20'), $this->createLine('-0.30')]
+        );
+
+        self::assertTrue($this->isSetTaxFree($order));
+    }
+
     public function testB2bOrderWithZeroTaxIsTaxFree(): void
     {
         $order = $this->createVatOrder(true, ['is_business' => true], [$this->createLine('0.00')]);

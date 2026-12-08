@@ -1567,12 +1567,13 @@ class LengowImportOrder
      * Check whether the imported lines carry marketplace tax.
      * Canceled and refused lines are excluded (see loadOrderAmount), unlike total_tax.
      * No tax data keeps the previous behavior (B2B option decides).
+     * Rounded to the cent: only decides with or without VAT, amounts are unchanged.
      *
      * @return bool
      */
     private function hasSourceTax(): bool
     {
-        return $this->sourceTax !== null && $this->sourceTax > 0;
+        return $this->sourceTax !== null && round($this->sourceTax, 2) > 0;
     }
 
     /**

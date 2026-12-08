@@ -408,7 +408,7 @@
                 },
                 "import_btob": {
                     "label": "Import B2B orders without tax, unless the marketplace sends tax",
-                    "description": "B2B orders are imported without tax. If the marketplace sends tax for the order (e.g. Amazon DE), the tax is kept."
+                    "description": "Activate this option to import B2B orders without tax"
                 },
                 "anonymize_email": {
                     "label": "Enable email anonymization",

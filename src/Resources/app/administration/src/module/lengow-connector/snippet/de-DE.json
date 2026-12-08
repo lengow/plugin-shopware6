@@ -396,7 +396,7 @@
                 },
                 "import_btob": {
                     "label": "B2B-Bestellungen ohne Steuern importieren, außer der Marktplatz übermittelt Steuern",
-                    "description": "B2B-Bestellungen werden ohne Steuern importiert. Übermittelt der Marktplatz Steuern für die Bestellung (z. B. Amazon DE), bleiben diese erhalten."
+                    "description": "Aktivieren Sie diese Option, um B2B-Bestellungen ohne Steuer zu importieren"
                 },
                 "anonymize_email": {
                     "label": "Aktivieren Sie die E-Mail-Anonymisierung",
