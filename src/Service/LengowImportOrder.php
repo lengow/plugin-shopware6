@@ -283,6 +283,11 @@ class LengowImportOrder
     private $orderItems;
 
     /**
+     * @var float|null marketplace tax of the imported lines (null when no line carries tax data)
+     */
+    private $sourceTax;
+
+    /**
      * @var array order types (is_express, is_prime...)
      */
     private $orderTypes;
@@ -981,6 +986,7 @@ class LengowImportOrder
         // get total amount and the number of items
         $nbItems = 0;
         $totalAmount = 0;
+        $sourceTax = null;
         foreach ($this->packageData->cart as $product) {
             // check whether the product is canceled for amount
             if ($product->marketplace_status !== null) {
@@ -991,7 +997,12 @@ class LengowImportOrder
             }
             $nbItems += (int) $product->quantity;
             $totalAmount += (float) $product->amount;
+            // a missing line tax means "unknown": it must not count as 0
+            if (isset($product->tax) && is_numeric($product->tax)) {
+                $sourceTax = ($sourceTax ?? 0.0) + (float) $product->tax;
+            }
         }
+        $this->sourceTax = $sourceTax;
         $this->orderItems = $nbItems;
         $this->orderAmount = $totalAmount + $this->processingFee + $this->shippingCost;
     }
@@ -1520,10 +1531,11 @@ class LengowImportOrder
      */
     private function setOrderVatMode(Cart $cart): Cart
     {
-        // if b2b import is activated and order is b2b type : set order as vat free
+        // if b2b import is activated and order is b2b type without marketplace tax : set order as vat free
         if (isset($this->orderTypes[LengowOrder::TYPE_BUSINESS])
             && $this->orderTypes[LengowOrder::TYPE_BUSINESS]
             && $this->lengowConfiguration->get(LengowConfiguration::B2B_WITHOUT_TAX_ENABLED)
+            && !$this->hasSourceTax()
         ) {
             $cart->setPrice(
                 new CartPrice(
@@ -1537,6 +1549,19 @@ class LengowImportOrder
             );
         }
         return $cart;
+    }
+
+    /**
+     * Check whether the imported lines carry marketplace tax.
+     * Canceled and refused lines are excluded (see loadOrderAmount), unlike total_tax.
+     * No tax data keeps the previous behavior (B2B option decides).
+     * Rounded to the cent: only decides with or without VAT, amounts are unchanged.
+     *
+     * @return bool
+     */
+    private function hasSourceTax(): bool
+    {
+        return $this->sourceTax !== null && round($this->sourceTax, 2) > 0;
     }
 
     /**
