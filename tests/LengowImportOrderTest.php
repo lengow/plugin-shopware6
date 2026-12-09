@@ -107,7 +107,7 @@ class LengowImportOrderTest extends TestCase
 
     public function testB2bOrderWithMarketplaceTaxKeepsVat(): void
     {
-        $order = $this->createVatOrder(true, ['is_business' => true], [$this->createLine('10.62')]);
+        $order = $this->createVatOrder(true, ['is_business' => true], [$this->createLine('19.00')]);
 
         self::assertFalse($this->isSetTaxFree($order));
     }
@@ -125,7 +125,7 @@ class LengowImportOrderTest extends TestCase
 
     public function testB2bOrderWithNumericTaxKeepsVat(): void
     {
-        $order = $this->createVatOrder(true, ['is_business' => true], [$this->createLine(10.62)]);
+        $order = $this->createVatOrder(true, ['is_business' => true], [$this->createLine(19.0)]);
 
         self::assertFalse($this->isSetTaxFree($order));
     }
