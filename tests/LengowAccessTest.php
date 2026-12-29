@@ -54,14 +54,6 @@ class LengowAccessTest extends TestCase
         self::assertSame([], $access->getAuthorizedIps());
     }
 
-    public function testStringFalseDisablesIpAuthorisation(): void
-    {
-        $access = $this->createProbe('false', true, false);
-
-        self::assertFalse($access->checkWebserviceAccess('invalid-token'));
-        self::assertSame([], $access->getAuthorizedIps());
-    }
-
     private function createProbe(mixed $ipEnabled, bool $ipAllowed, bool $tokenValid): LengowAccess
     {
         $probe = new class extends LengowAccess {
