@@ -6,6 +6,8 @@ use Lengow\Connector\Service\LengowAccess;
 use Lengow\Connector\Service\LengowConfiguration;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 class LengowAccessTest extends TestCase
 {
@@ -77,15 +79,11 @@ class LengowAccessTest extends TestCase
         $parent = $reflection->getParentClass();
         self::assertNotFalse($parent);
 
-        $configuration = new class ($ipEnabled) {
-            public function __construct(private bool $ipEnabled)
-            {
-            }
-
-            public function get(string $key): mixed
-            {
+        $configuration = $this->createMock(LengowConfiguration::class);
+        $configuration->method('get')->willReturnCallback(
+            static function (string $key) use ($ipEnabled): mixed {
                 if ($key === LengowConfiguration::AUTHORIZED_IP_ENABLED) {
-                    return $this->ipEnabled;
+                    return $ipEnabled;
                 }
 
                 if ($key === LengowConfiguration::AUTHORIZED_IPS) {
@@ -94,19 +92,11 @@ class LengowAccessTest extends TestCase
 
                 return null;
             }
-        };
+        );
 
-        $requestStack = new class {
-            public function getCurrentRequest(): object
-            {
-                return new class {
-                    public function getClientIp(): string
-                    {
-                        return '10.0.4.150';
-                    }
-                };
-            }
-        };
+        $request = new Request(server: ['REMOTE_ADDR' => '10.0.4.150']);
+        $requestStack = $this->createMock(RequestStack::class);
+        $requestStack->method('getCurrentRequest')->willReturn($request);
 
         foreach (['lengowConfiguration' => $configuration, 'requestStack' => $requestStack] as $propertyName => $value) {
             $property = $parent->getProperty($propertyName);
