@@ -906,6 +906,21 @@ class LengowConfiguration
         if (isset(self::$lengowSettings[$key][self::PARAM_RETURN])) {
             switch (self::$lengowSettings[$key][self::PARAM_RETURN]) {
                 case self::RETURN_TYPE_BOOLEAN:
+                    if (is_bool($value)) {
+                        return $value;
+                    }
+                    if (is_int($value)) {
+                        return $value === 1;
+                    }
+                    if (is_string($value)) {
+                        $normalized = strtolower(trim($value));
+                        if (in_array($normalized, ['1', 'true', 'yes', 'on'], true)) {
+                            return true;
+                        }
+                        if (in_array($normalized, ['0', 'false', 'no', 'off', ''], true)) {
+                            return false;
+                        }
+                    }
                     return (bool) $value;
                 case self::RETURN_TYPE_INTEGER:
                     return (int) $value;
