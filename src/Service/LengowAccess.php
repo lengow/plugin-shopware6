@@ -130,11 +130,7 @@ class LengowAccess
     public function checkWebserviceAccess(?string $token = null, ?string $salesChannelId = null): bool
     {
         if ($this->isIpAuthorizationEnabled()) {
-            if ($this->checkIp($this->getClientIp())) {
-                return true;
-            }
-
-            return !empty($token) && $this->checkToken($token, $salesChannelId);
+            return $this->checkIp($this->getClientIp());
         }
 
         return !empty($token) && $this->checkToken($token, $salesChannelId);

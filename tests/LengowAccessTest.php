@@ -32,11 +32,11 @@ class LengowAccessTest extends TestCase
         self::assertTrue($access->checkWebserviceAccess('invalid-token'));
     }
 
-    public function testTokenIsAcceptedWhenIpAuthorisationIsOnAndIpIsNotAllowed(): void
+    public function testTokenIsRejectedWhenIpAuthorisationIsOnAndIpIsNotAllowed(): void
     {
         $access = $this->createProbe(true, false, true);
 
-        self::assertTrue($access->checkWebserviceAccess('valid-token'));
+        self::assertFalse($access->checkWebserviceAccess('valid-token'));
     }
 
     public function testMissingTokenIsRejectedWithoutTypeErrorWhenIpAuthorisationIsOff(): void
