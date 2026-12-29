@@ -19,7 +19,6 @@ class LengowAccess
      * @var array Lengow Authorized IPs
      */
     protected static $ipsLengow = [
-        '10.0.4.150',
         '46.19.183.204',
         '46.19.183.217',
         '46.19.183.218',
@@ -82,16 +81,18 @@ class LengowAccess
     }
 
     /**
-     * Get the client ip of the current request
+     * Get the client ip of the current request.
      *
-     * Relies on the request stack so trusted proxy headers are honoured, and
-     * stays defined when no request is available (cli, scheduled tasks).
-     *
-     * @return string client ip or an empty string
+     * Uses REMOTE_ADDR to avoid trusting forwarded headers.
      */
     private function getClientIp(): string
     {
-        return $this->requestStack->getCurrentRequest()?->getClientIp() ?? '';
+        $request = $this->requestStack->getCurrentRequest();
+        if ($request === null) {
+            return '';
+        }
+
+        return (string) $request->server->get('REMOTE_ADDR', '');
     }
 
     /**
@@ -129,11 +130,11 @@ class LengowAccess
      */
     public function checkWebserviceAccess(?string $token = null, ?string $salesChannelId = null): bool
     {
-        return $this->checkIp($this->getClientIp())
-            || ($token
-                && !$this->lengowConfiguration->get(LengowConfiguration::AUTHORIZED_IP_ENABLED)
-                && $this->checkToken($token, $salesChannelId)
-            );
+        if ($this->lengowConfiguration->get(LengowConfiguration::AUTHORIZED_IP_ENABLED) === true) {
+            return $this->checkIp($this->getClientIp());
+        }
+
+        return !empty($token) && $this->checkToken($token, $salesChannelId);
     }
 
     /**
@@ -157,11 +158,14 @@ class LengowAccess
     {
         $authorizedIps = [];
         $ips = $this->lengowConfiguration->get(LengowConfiguration::AUTHORIZED_IPS);
-        $ipEnable = $this->lengowConfiguration->get(LengowConfiguration::AUTHORIZED_IP_ENABLED);
+        $ipEnable = $this->lengowConfiguration->get(LengowConfiguration::AUTHORIZED_IP_ENABLED) === true;
         if ($ipEnable && !empty($ips)) {
             foreach ($ips as $ip) {
                 $authorizedIps[] = trim(str_replace(["\r\n", ',', '-', '|', ' ', '/'], ';', $ip), ';');
             }
+        }
+        if (!$ipEnable) {
+            return [];
         }
         return array_merge($authorizedIps, self::$ipsLengow);
     }
