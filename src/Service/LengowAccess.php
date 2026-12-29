@@ -129,11 +129,12 @@ class LengowAccess
      */
     public function checkWebserviceAccess(?string $token = null, ?string $salesChannelId = null): bool
     {
-        return $this->checkIp($this->getClientIp())
-            || ($token
-                && !$this->lengowConfiguration->get(LengowConfiguration::AUTHORIZED_IP_ENABLED)
-                && $this->checkToken($token, $salesChannelId)
-            );
+        if ($this->lengowConfiguration->get(LengowConfiguration::AUTHORIZED_IP_ENABLED)) {
+            return ($token && $this->checkToken($token, $salesChannelId))
+                || $this->checkIp($this->getClientIp());
+        }
+
+        return $token && $this->checkToken($token, $salesChannelId);
     }
 
     /**
@@ -162,6 +163,9 @@ class LengowAccess
             foreach ($ips as $ip) {
                 $authorizedIps[] = trim(str_replace(["\r\n", ',', '-', '|', ' ', '/'], ';', $ip), ';');
             }
+        }
+        if (!$ipEnable) {
+            return [];
         }
         return array_merge($authorizedIps, self::$ipsLengow);
     }
