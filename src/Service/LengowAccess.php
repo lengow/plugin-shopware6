@@ -129,7 +129,7 @@ class LengowAccess
      */
     public function checkWebserviceAccess(?string $token = null, ?string $salesChannelId = null): bool
     {
-        if ($this->isIpAuthorizationEnabled()) {
+        if ($this->lengowConfiguration->get(LengowConfiguration::AUTHORIZED_IP_ENABLED) === true) {
             return $this->checkIp($this->getClientIp());
         }
 
@@ -157,7 +157,7 @@ class LengowAccess
     {
         $authorizedIps = [];
         $ips = $this->lengowConfiguration->get(LengowConfiguration::AUTHORIZED_IPS);
-        $ipEnable = $this->isIpAuthorizationEnabled();
+        $ipEnable = $this->lengowConfiguration->get(LengowConfiguration::AUTHORIZED_IP_ENABLED) === true;
         if ($ipEnable && !empty($ips)) {
             foreach ($ips as $ip) {
                 $authorizedIps[] = trim(str_replace(["\r\n", ',', '-', '|', ' ', '/'], ';', $ip), ';');
@@ -167,38 +167,6 @@ class LengowAccess
             return [];
         }
         return array_merge($authorizedIps, self::$ipsLengow);
-    }
-
-    /**
-     * Normalize persisted AUTHORIZED_IP_ENABLED values from config.
-     *
-     * @return bool
-     */
-    private function isIpAuthorizationEnabled(): bool
-    {
-        $rawValue = $this->lengowConfiguration->get(LengowConfiguration::AUTHORIZED_IP_ENABLED);
-
-        if (is_bool($rawValue)) {
-            return $rawValue;
-        }
-
-        if (is_int($rawValue)) {
-            return $rawValue === 1;
-        }
-
-        if (is_string($rawValue)) {
-            $normalized = strtolower(trim($rawValue));
-
-            if (in_array($normalized, ['1', 'true', 'yes', 'on'], true)) {
-                return true;
-            }
-
-            if (in_array($normalized, ['0', 'false', 'no', 'off', ''], true)) {
-                return false;
-            }
-        }
-
-        return (bool) $rawValue;
     }
 
     /**
